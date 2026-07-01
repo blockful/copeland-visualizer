@@ -464,6 +464,12 @@ function ResultsTable({
                 Average pairwise margin for this choice. Positive means it tends to beat opponents.
               </HeaderTooltip>
             </th>
+            <th>
+              <HeaderTooltip label="Minimax">
+                Worst-defeat margin (smallest pairwise margin). Used to break ties between
+                choices with equal Copeland points; higher is better.
+              </HeaderTooltip>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -516,6 +522,9 @@ function ResultsTable({
                 <td>{formatCompact(choice.averageSupport)}</td>
                 <td className={choice.averageMargin >= 0 ? "positive" : "negative"}>
                   {formatSigned(choice.averageMargin)}
+                </td>
+                <td className={choice.minimax >= 0 ? "positive" : "negative"}>
+                  {formatSigned(choice.minimax)}
                 </td>
               </tr>
             );
