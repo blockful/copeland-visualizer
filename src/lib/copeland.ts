@@ -59,16 +59,12 @@ function sortVoters(voters: MatchVoter[]): MatchVoter[] {
 
 function assignRanks(choices: ChoiceResult[]): ChoiceResult[] {
   let currentRank = 0;
-  let previousKey: string | null = null;
+  let previousScore: number | null = null;
 
   return choices.map((choice, index) => {
-    // Two candidates share a rank only when the minimax tiebreaker also cannot
-    // separate them; a genuine tie stays visible, but a tiebreaker-resolved
-    // order gets distinct ranks.
-    const key = `${choice.normalizedScore}:${choice.minimax}`;
-    if (previousKey === null || key !== previousKey) {
+    if (previousScore === null || choice.normalizedScore !== previousScore) {
       currentRank = index + 1;
-      previousKey = key;
+      previousScore = choice.normalizedScore;
     }
 
     return { ...choice, rank: currentRank };
@@ -100,10 +96,6 @@ export function computeCopelandResult(
   const draws = Array(choicesCount).fill(0) as number[];
   const supportTotals = Array(choicesCount).fill(0) as number[];
   const marginTotals = Array(choicesCount).fill(0) as number[];
-  // Minimax tiebreaker: each candidate's worst pairwise margin (smallest,
-  // signed so a win is positive). Higher is better. Matches the Copeland
-  // tie-break used by blockful/ranked-choice-voting.
-  const worstMargins = Array(choicesCount).fill(Number.POSITIVE_INFINITY) as number[];
 
   const pairDetails = new Map<
     string,
@@ -182,13 +174,6 @@ export function computeCopelandResult(
       supportTotals[b] += detail.supportB;
       marginTotals[a] += margin;
       marginTotals[b] -= margin;
-
-      if (margin < worstMargins[a]) {
-        worstMargins[a] = margin;
-      }
-      if (-margin < worstMargins[b]) {
-        worstMargins[b] = -margin;
-      }
 
       if (margin > 0) {
         winner = a;
@@ -273,8 +258,7 @@ export function computeCopelandResult(
       pairwiseLosses: losses[index] ?? 0,
       pairwiseDraws: draws[index] ?? 0,
       averageSupport: supportTotals[index] / matchupCount,
-      averageMargin: marginTotals[index] / matchupCount,
-      minimax: Number.isFinite(worstMargins[index]) ? worstMargins[index] : 0
+      averageMargin: marginTotals[index] / matchupCount
     };
   });
 
@@ -283,7 +267,6 @@ export function computeCopelandResult(
       (a, b) =>
         b.normalizedScore - a.normalizedScore ||
         b.copelandPoints - a.copelandPoints ||
-        b.minimax - a.minimax ||
         a.index - b.index
     )
   );

@@ -418,6 +418,12 @@ function ResultsTable({
     ...result.rankedChoices.map((choice) => choice.normalizedScore),
     1
   );
+  // Copeland frequently produces ties, which the method itself does not break.
+  // Count choices per rank so tied positions can be shown as genuine ties.
+  const rankCounts = result.rankedChoices.reduce((counts, choice) => {
+    counts.set(choice.rank, (counts.get(choice.rank) ?? 0) + 1);
+    return counts;
+  }, new Map<number, number>());
 
   return (
     <div className="tableScroll">
@@ -426,7 +432,8 @@ function ResultsTable({
           <tr>
             <th>
               <HeaderTooltip label="Rank">
-                Position after sorting choices by locally computed Copeland score.
+                Position after sorting choices by Copeland score (pairwise wins minus losses).
+                Choices with equal scores share a rank — Copeland does not break these ties.
               </HeaderTooltip>
             </th>
             <th>
@@ -464,12 +471,6 @@ function ResultsTable({
                 Average pairwise margin for this choice. Positive means it tends to beat opponents.
               </HeaderTooltip>
             </th>
-            <th>
-              <HeaderTooltip label="Minimax">
-                Worst-defeat margin (smallest pairwise margin). Used to break ties between
-                choices with equal Copeland points; higher is better.
-              </HeaderTooltip>
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -478,13 +479,18 @@ function ResultsTable({
               result.totalVotingPower > 0
                 ? choice.normalizedScore / result.totalVotingPower
                 : 0;
+            const isTied = (rankCounts.get(choice.rank) ?? 0) > 1;
 
             return (
               <tr key={choice.id} onClick={() => onSelectChoice(choice.id)}>
                 <td>
-                  <span className={choice.rank === 1 ? "rankBadge winner" : "rankBadge"}>
+                  <span
+                    className={choice.rank === 1 ? "rankBadge winner" : "rankBadge"}
+                    title={isTied ? `Tied for rank ${choice.rank}` : undefined}
+                  >
                     {choice.rank}
                   </span>
+                  {isTied ? <span className="tieTag">tie</span> : null}
                 </td>
                 <td>
                   <div className="choiceName">
@@ -522,9 +528,6 @@ function ResultsTable({
                 <td>{formatCompact(choice.averageSupport)}</td>
                 <td className={choice.averageMargin >= 0 ? "positive" : "negative"}>
                   {formatSigned(choice.averageMargin)}
-                </td>
-                <td className={choice.minimax >= 0 ? "positive" : "negative"}>
-                  {formatSigned(choice.minimax)}
                 </td>
               </tr>
             );
