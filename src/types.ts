@@ -96,6 +96,7 @@ export interface ChoiceResult {
   pairwiseDraws: number;
   averageSupport: number;
   averageMargin: number;
+  minimax: number;
 }
 
 export interface CopelandResult {
