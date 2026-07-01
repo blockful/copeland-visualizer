@@ -433,7 +433,8 @@ function ResultsTable({
             <th>
               <HeaderTooltip label="Rank">
                 Position after sorting choices by Copeland score (pairwise wins minus losses).
-                Choices with equal scores share a rank — Copeland does not break these ties.
+                Ties in Copeland score are broken by average support; only choices tied on
+                both share a rank.
               </HeaderTooltip>
             </th>
             <th>
@@ -464,6 +465,7 @@ function ResultsTable({
             <th>
               <HeaderTooltip label="Avg support">
                 Average voting power supporting this choice across all head-to-head matchups.
+                Used to break ties between choices with equal Copeland scores; higher wins.
               </HeaderTooltip>
             </th>
             <th>

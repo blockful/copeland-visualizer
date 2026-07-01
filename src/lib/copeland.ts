@@ -59,12 +59,15 @@ function sortVoters(voters: MatchVoter[]): MatchVoter[] {
 
 function assignRanks(choices: ChoiceResult[]): ChoiceResult[] {
   let currentRank = 0;
-  let previousScore: number | null = null;
+  let previousKey: string | null = null;
 
   return choices.map((choice, index) => {
-    if (previousScore === null || choice.normalizedScore !== previousScore) {
+    // Choices share a rank only when the average-support tiebreak also cannot
+    // separate them; otherwise the resolved order gets distinct ranks.
+    const key = `${choice.normalizedScore}:${choice.averageSupport}`;
+    if (previousKey === null || key !== previousKey) {
       currentRank = index + 1;
-      previousScore = choice.normalizedScore;
+      previousKey = key;
     }
 
     return { ...choice, rank: currentRank };
@@ -267,6 +270,10 @@ export function computeCopelandResult(
       (a, b) =>
         b.normalizedScore - a.normalizedScore ||
         b.copelandPoints - a.copelandPoints ||
+        // Copeland leaves equal scores tied; break them by average pairwise
+        // support (higher wins), matching ENS Copeland practice. Ballot order
+        // is only the final fallback for choices tied on this too.
+        b.averageSupport - a.averageSupport ||
         a.index - b.index
     )
   );
