@@ -609,6 +609,16 @@ h3 {
   color: var(--green);
 }
 
+.tieTag {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .choiceName {
   display: flex;
   align-items: center;
